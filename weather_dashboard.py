@@ -1,54 +1,39 @@
+# Enhanced OpenWeatherMap One Call API v3.0 Integration
+
 import requests
-import json
-import time
-from datetime import datetime
 
 class WeatherDashboard:
-    def __init__(self, api_key):
+    def __init__(self, api_key, latitude, longitude):
         self.api_key = api_key
-        self.cache = {}
+        self.latitude = latitude
+        self.longitude = longitude
+        self.weather_data = None
+        self.alerts = None
 
-    def fetch_weather(self, city):
-        if city in self.cache and (time.time() - self.cache[city]['time'] < 3600):  # Cache for 1 hour
-            return self.cache[city]['data']
-
-        url = f'http://api.openweathermap.org/data/2.5/weather?q={city}&appid={self.api_key}&units=metric'
+    def fetch_weather_data(self):
+        url = f'https://api.openweathermap.org/data/2.5/onecall?lat={self.latitude}&lon={self.longitude}&exclude=minutely,hourly&appid={self.api_key}'
         response = requests.get(url)
-
         if response.status_code == 200:
-            data = response.json()
-            self.cache[city] = {'data': data, 'time': time.time()}
-            return data
+            self.weather_data = response.json()
+            self.alerts = self.weather_data.get('alerts', [])
         else:
             print(f'Error fetching weather data: {response.status_code}')
-            return None
 
-    def display_weather(self, city):
-        data = self.fetch_weather(city)
-        if data:
-            temperature = data['main']['temp']
-            weather_description = data['weather'][0]['description']
-            print(f'Current temperature in {city}: {temperature}°C, {weather_description}')
+    def display_weather_info(self):
+        if self.weather_data:
+            print(f"Current Temperature: {self.weather_data['current']['temp']} K")
+            print(f"Weather Description: {self.weather_data['current']['weather'][0]['description']}")
+            if self.alerts:
+                for alert in self.alerts:
+                    print(f"Alert: {alert['description']}")
         else:
-            print('Could not retrieve weather data.')
+            print('No weather data available.')
 
-    def convert_temperature(self, temperature, to_unit):
-        if to_unit.lower() == 'f':
-            return (temperature * 9/5) + 32
-        return temperature
-
-    def run(self):
-        city = input('Enter city name: ')
-        self.display_weather(city)
-        temp_unit = input('Convert temperature to (C/F): ')
-        if temp_unit.upper() in ['C', 'F']:
-            temperature = self.fetch_weather(city)['main']['temp']
-            converted_temp = self.convert_temperature(temperature, temp_unit)
-            print(f'Temperature in {temp_unit}: {converted_temp}°{temp_unit}')
-        else:
-            print('Invalid temperature unit.')
-
+# Usage
 if __name__ == '__main__':
-    api_key = 'YOUR_API_KEY'
-    dashboard = WeatherDashboard(api_key)
-    dashboard.run()
+    latitude = YOUR_LATITUDE_HERE
+    longitude = YOUR_LONGITUDE_HERE
+    api_key = 'YOUR_API_KEY_HERE'
+    weather_dashboard = WeatherDashboard(api_key, latitude, longitude)
+    weather_dashboard.fetch_weather_data()
+    weather_dashboard.display_weather_info()
